@@ -38,12 +38,19 @@ RUN COMPOSER_ALLOW_SUPERUSER=1 composer install \
     --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # Droits d'écriture pour les caches et fichiers générés par Laravel.
-RUN chown -R www:www /var/www/storage /var/www/bootstrap/cache
+# Laravel and HTMLPurifier need writable runtime directories.
+RUN mkdir -p /var/www/storage/framework/views \
+    /var/www/storage/framework/cache/data \
+    /var/www/storage/framework/sessions \
+    /var/www/storage/app/purify/HTML \
+    /var/www/bootstrap/cache \
+    && chown -R www:www /var/www/storage /var/www/bootstrap/cache \
+    && sed -i 's/^user = .*/user = www/' /usr/local/etc/php-fpm.d/www.conf \
+    && sed -i 's/^group = .*/group = www/' /usr/local/etc/php-fpm.d/www.conf
 
 # Nginx sert le dossier public et transmet PHP-FPM sur le port local 9000.
 COPY nginx/conf.d/app.conf /etc/nginx/http.d/default.conf
-RUN sed -i 's/fastcgi_pass app:9000;/fastcgi_pass 127.0.0.1:9000;/' /etc/nginx/http.d/default.conf \
-    && chown -R www:www /var/www
+RUN sed -i 's/fastcgi_pass app:9000;/fastcgi_pass 127.0.0.1:9000;/' /etc/nginx/http.d/default.conf
 
 EXPOSE 10000
 
