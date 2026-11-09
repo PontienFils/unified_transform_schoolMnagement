@@ -45,7 +45,6 @@ RUN mkdir -p /var/www/storage/framework/views \
     /var/www/storage/app/purify/HTML \
     /var/www/bootstrap/cache \
     && chown -R www:www /var/www/storage /var/www/bootstrap/cache \
-    # PHP-FPM must run as the same user that owns Laravel's writable directories.
     && sed -i 's/^user = .*/user = www/' /usr/local/etc/php-fpm.d/www.conf \
     && sed -i 's/^group = .*/group = www/' /usr/local/etc/php-fpm.d/www.conf
 
