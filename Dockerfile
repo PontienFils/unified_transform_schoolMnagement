@@ -1,60 +1,47 @@
 FROM php:7.4-fpm
 
-# Copy composer.lock and composer.json
+# Copier les fichiers de dépendances
 COPY composer.lock composer.json /var/www/
 
-# Set working directory
+# Définir le dossier de travail
 WORKDIR /var/www
 
-# Install dependencies
-# RUN apt-get update && apt-get install -y \
-#     build-essential \
-#     libpng-dev \
-#     libjpeg62-turbo-dev \
-#     libfreetype6-dev \
-#     locales \
-#     zip \
-#     jpegoptim optipng pngquant gifsicle \
-#     unzip \
-#     git \
-#     curl \
-#     libzip-dev
-
+# Installer les outils nécessaires (Ajout de libpq-dev pour PostgreSQL)
 RUN apt-get update && apt-get install -y \
     build-essential \
     libzip-dev \
     libpng-dev \
     libjpeg62-turbo-dev \
     libxml2 \
-    wget
+    libpq-dev \
+    wget \
+    zip \
+    unzip \
+    git
 
-# RUN pecl install xdebug-2.9.2 \
-# 	&& docker-php-ext-enable xdebug \
-#     && echo "xdebug.remote_enable=1" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
-
-# Clear cache
+# Nettoyer les fichiers temporaires
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install extensions
-RUN docker-php-ext-install pdo_mysql zip exif pcntl
+# Installer les extensions (Ajout de pdo_pgsql pour Render)
+RUN docker-php-ext-install pdo_mysql pdo_pgsql zip exif pcntl
 RUN docker-php-ext-install gd && docker-php-ext-enable gd
 
-# Install composer
+# Installer Composer (le robot qui télécharge les morceaux de code)
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
-# Add user for laravel application
+# Créer un utilisateur sécurisé
 RUN groupadd -g 1000 www
 RUN useradd -u 1000 -ms /bin/bash -g www www
 
-# Copy existing application directory contents
+# Copier tout ton code dans la machine
 COPY . /var/www
-
-# Copy existing application directory permissions
 COPY --chown=www:www . /var/www
 
-# Change current user to www
+# Utiliser l'utilisateur sécurisé
 USER www
 
-# Expose port 9000 and start php-fpm server
+# Ouvrir la porte de sortie
 EXPOSE 9000
-CMD ["php-fpm"]
+
+# LA LIGNE MAGIQUE : Crée les élèves d'abord, puis allume l'application !
+CMD php artisan migrate:fresh --seed --force && php-fpm
